@@ -48,7 +48,10 @@ class VectorWind(object):
         *gridtype*
             Type of the input grid, either 'regular' for evenly-spaced
             grids, or 'gaussian' for Gaussian grids. Defaults to
-            'regular'.
+            'regular'. Regular grids must include both poles (latitudes
+            from 90 to -90, spacing 180/(nlat-1)) for even and odd
+            numbers of latitudes; pole-less equally-spaced grids must be
+            interpolated to a pole-including grid first.
 
         *rsphere*
             The radius in metres of the sphere used in the spherical
@@ -284,11 +287,8 @@ class VectorWind(object):
         if self.gridtype == 'gaussian':
             lat, wts = gaussian_lats_wts(nlat)
         else:
-            if nlat % 2:
-                lat = np.linspace(90, -90, nlat)
-            else:
-                dlat = 180. / nlat
-                lat = np.arange(90 - dlat / 2., -90, -dlat)
+            # Regular grids include both poles for even and odd nlat.
+            lat = np.linspace(90, -90, nlat)
         try:
             cp = 2. * omega * np.sin(np.deg2rad(lat))
         except (TypeError, ValueError):
