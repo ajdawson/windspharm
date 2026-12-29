@@ -96,19 +96,25 @@ def inspect_gridtype(latitudes):
                              'or Gaussian')
         gridtype = 'gaussian'
     else:
-        # The latitudes are equally-spaced. Construct reference global
-        # equally spaced latitudes and check that the two match.
-        if nlat % 2:
-            # Odd number of latitudes includes the poles.
-            equal_reference = np.linspace(90, -90, nlat)
-        else:
-            # Even number of latitudes doesn't include the poles.
-            delta_latitude = 180. / nlat
-            equal_reference = np.linspace(90 - 0.5 * delta_latitude,
-                                          -90 + 0.5 * delta_latitude,
-                                          nlat)
+        # The latitudes are equally-spaced. pyspharm/SPHEREPACK regular
+        # grids include both poles for even and odd numbers of latitudes
+        # (spacing 180/(nlat-1)), so construct the pole-including
+        # reference latitudes and check that the two match.
+        equal_reference = np.linspace(90, -90, nlat)
         difference = np.abs(latitudes - equal_reference)
         if (difference > tolerance).any():
+            # Give a specific error for the common pole-less grid (e.g.
+            # 89.5 ... -89.5), which would otherwise be computed on the
+            # wrong latitudes without any warning.
+            delta_latitude = 180. / nlat
+            poleless_reference = np.linspace(90 - 0.5 * delta_latitude,
+                                             -90 + 0.5 * delta_latitude,
+                                             nlat)
+            if (np.abs(latitudes - poleless_reference) <= tolerance).all():
+                raise ValueError(
+                    'equally-spaced latitudes do not include the poles; '
+                    'regular grids must include both poles (90 to -90). '
+                    'Interpolate the data to a pole-including grid first.')
             raise ValueError('equally-spaced latitudes are invalid '
                              '(they may be non-global)')
         gridtype = 'regular'
